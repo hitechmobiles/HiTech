@@ -66,11 +66,15 @@ export class DataService {
           const accessories = supaProducts.filter(p => p.category === 'accessory');
           this._products.set(phones);
           this._accessories.set(accessories);
+          try {
+            this.persistProducts(phones);
+            this.persistAccessories(accessories);
+          } catch {}
           loadedFromSupabase = true;
           this.logger.info('DataService', `Loaded ${supaProducts.length} live products directly from Supabase`);
         }
-      } catch (err) {
-        this.logger.warn('DataService', 'Supabase tables not initialized or unseeded yet; falling back to local data');
+      } catch {
+        this.logger.warn('DataService', 'Supabase tables not initialized or unreachable; falling back to local cache');
       }
 
       // If Supabase was empty or offline, fallback to cached local data

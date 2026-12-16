@@ -1,0 +1,46 @@
+name: Automated Service Keep-Alive & Health Monitor
+
+on:
+  schedule:
+    # Runs every 3 days at 02:00 UTC (07:30 AM IST) to prevent Supabase 7-day free-tier auto-pause
+    # and detect invalid Resend / Cloudinary / Vercel configurations automatically.
+    # NOTE: GitHub Actions runs scheduled workflows from the default branch (main).
+    - cron: '0 2 */3 * *'
+  workflow_dispatch:
+    inputs:
+      strict_mode:
+        description: 'Fail if Supabase secrets are missing'
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  keepalive-and-health:
+    name: Supabase Keep-Alive & Third-Party Health Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Keep-Alive & Service Health Check
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+        run: |
+          if [ "${{ inputs.strict_mode }}" = "true" ]; then
+            node scripts/health-check.js --strict
+          else
+            node scripts/health-check.js
+          fi

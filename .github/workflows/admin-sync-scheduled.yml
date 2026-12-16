@@ -18,46 +18,24 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install Dependencies
         run: npm ci
 
-      - name: Validate Supabase Database Connectivity
+      - name: Keep Supabase Alive & Validate Services
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: |
-          node -e "
-            (async () => {
-              try {
-                const url = (process.env.SUPABASE_URL || '').trim();
-                const key = (process.env.SUPABASE_ANON_KEY || '').trim();
-                if (!url || !key) {
-                  console.log('Notice: SUPABASE_URL or SUPABASE_ANON_KEY not set in GitHub Secrets. Skipping DB check.');
-                  process.exit(0);
-                }
-                const formattedUrl = url.startsWith('http') ? url : 'https://' + url + '.supabase.co';
-                const { createClient } = require('@supabase/supabase-js');
-                const client = createClient(formattedUrl, key);
-                const res = await client.from('products').select('id', { count: 'exact', head: true });
-                if (res.error) {
-                  console.warn('Notice: Supabase health check returned notice:', res.error.message);
-                } else {
-                  console.log('✓ Scheduled Health Check: Supabase online with ' + res.count + ' live products.');
-                }
-              } catch (err) {
-                console.warn('Notice during Supabase scheduled check:', err.message);
-              }
-              process.exit(0);
-            })();
-          "
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+        run: node scripts/health-check.js
 
       - name: Build Application Validation
         run: npm run build:prod

@@ -40,8 +40,10 @@ const cloudinaryOfferPreset = process.env.CLOUDINARY_OFFERS_PRESET || 'hitech_of
 const adminEmail = process.env.ADMIN_EMAIL || 'hitechmobilesandservice@gmail.com';
 const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH || 'f636e4ecf9885a0111b777cc419467127116715e43dab9bbaa2fcd93c57607fb';
 const resendNotificationEmail = process.env.RESEND_TO_EMAIL || 'hitechmobilesandservice@gmail.com';
+const gaMeasurementId = process.env.GA_MEASUREMENT_ID || '';
 
 function generateEnvironmentContent(isProd) {
+  const resolvedGaId = gaMeasurementId || (isProd ? 'G-9H3SHYWNEV' : '');
   return `export const environment = {
   production: ${isProd},
   appName: 'HiTech Mobile & Accessories',
@@ -79,7 +81,7 @@ function generateEnvironmentContent(isProd) {
     token: ''
   },
   ga: {
-    measurementId: ''
+    measurementId: '${resolvedGaId}'
   }
 };
 `;

@@ -55,7 +55,7 @@
 
           <div class="pricing-comparison">
             <div class="retail-p">MRP: ₹{{ item.price | number }}</div>
-            <div class="wholesale-p">Partner Price: <strong>₹{{ (item.price * (1 - (session?.bulkDiscountPercent || 10) / 100)) | number:'1.0-0' }}</strong></div>
+            <div class="wholesale-p">Partner Price: <strong>₹{{ ((item.ownerPrice && item.ownerPrice > 0) ? item.ownerPrice : (item.price * (1 - (session?.bulkDiscountPercent || 10) / 100))) | number:'1.0-0' }}</strong></div>
           </div>
 
           <button class="btn btn-primary btn-sm add-bulk-btn" (click)="quickAddBulk(item, 5)" [disabled]="!item.inStock">
@@ -77,7 +77,7 @@
               <th>Order ID</th>
               <th>Order Date</th>
               <th>Items Ordered</th>
-              <th>Total (After 15% Discount)</th>
+              <th>Total (After {{ session?.bulkDiscountPercent || 10 }}% Discount)</th>
               <th>Status</th>
             </tr>
           </thead>

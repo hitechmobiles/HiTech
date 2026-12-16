@@ -202,6 +202,43 @@
     </div>
   </section>
 
+  <!-- Live Promotional Offer Videos (Cloudinary Streamed) -->
+  @if (activeOffers().length > 0) {
+    <section class="section-padding container offers-showcase animate-fade-in">
+      <div class="section-header">
+        <div>
+          <span class="badge badge-purple">Limited Time Spotlight</span>
+          <h2 class="section-title">Featured Offers & Launch Reels</h2>
+        </div>
+      </div>
+
+      <div class="offers-grid">
+        @for (offer of activeOffers(); track offer.id) {
+          <div class="offer-video-card glass-panel">
+            <div class="offer-media-wrap">
+              <video
+                [src]="offer.video_url"
+                [poster]="offer.poster_url || ''"
+                controls
+                playsinline
+                preload="metadata">
+              </video>
+            </div>
+            <div class="offer-meta">
+              <h3>{{ offer.title }}</h3>
+              @if (offer.description) {
+                <p>{{ offer.description }}</p>
+              }
+              <a [routerLink]="offer.target_url || '/products'" class="btn btn-sm btn-primary">
+                Explore Offer →
+              </a>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
   <!-- Featured Products Section -->
   <section class="section-padding container">
     <div class="section-header">

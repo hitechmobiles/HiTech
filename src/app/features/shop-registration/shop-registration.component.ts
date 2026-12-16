@@ -105,17 +105,24 @@ export class ShopRegistrationComponent {
         console.warn('Direct email dispatch fallback notice:', mailErr);
       }
 
-      // 2. Immediate Server-Side Trigger: Calls /api/register-shop to commit to GitHub and trigger workflow
+      // 2. Immediate Server-Side Trigger: Call same-origin /api/register-shop first (localhost fallback to production)
       try {
         const isLocalhost = typeof window !== 'undefined' &&
           (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-        const endpoint = isLocalhost ? '/api/register-shop' : 'https://hitechmobiles.tech/api/register-shop';
 
-        await fetch(endpoint, {
+        let res = await fetch('/api/register-shop', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ form: this.form, owner: newOwner })
         });
+
+        if (!res.ok && isLocalhost) {
+          res = await fetch('https://hitechmobiles.tech/api/register-shop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ form: this.form, owner: newOwner })
+          });
+        }
       } catch (apiErr) {
         console.warn('Serverless registration sync notice:', apiErr);
       }

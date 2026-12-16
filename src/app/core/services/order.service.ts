@@ -58,7 +58,7 @@ export class OrderService {
 
       // 2. Fetch server ledger from Supabase PostgreSQL (if online)
       let serverOrders: Order[] = [];
-      const serverBookings: ServiceBookingRequest[] = [];
+      let serverBookings: ServiceBookingRequest[] = [];
       try {
         const supaOrders = await this.supabaseService.getOrders?.();
         if (Array.isArray(supaOrders)) {
@@ -66,6 +66,14 @@ export class OrderService {
         }
       } catch {
         // Offline or unauthenticated
+      }
+      try {
+        const supaBookings = await this.supabaseService.getServiceBookings?.();
+        if (Array.isArray(supaBookings)) {
+          serverBookings = supaBookings;
+        }
+      } catch {
+        // Offline or service_bookings table not yet initialized
       }
 
       // 3. Merge: Local signal (which had localStorage) + IndexedDB + Server orders (keyed by id)
@@ -332,8 +340,13 @@ export class OrderService {
       return updated;
     });
 
-    // Save to IndexedDB
+    // Save to IndexedDB and Supabase PostgreSQL
     await this.idbService.saveBooking(booking);
+    try {
+      await this.supabaseService.submitServiceBooking?.(booking);
+    } catch {
+      // Fallback safely to IndexedDB & local cache when table is uninitialized or offline
+    }
 
     this._lastPlacedBooking.set(booking);
 
@@ -420,6 +433,11 @@ export class OrderService {
 
     if (updatedBookingObj) {
       this.idbService.saveBooking(updatedBookingObj);
+      this.supabaseService.updateServiceBookingStatus?.(
+        bookingId,
+        status,
+        updatedBookingObj.statusHistory
+      )?.catch(() => {});
     }
 
     this.logger.info('OrderService', `Repair Booking #${bookingId} status updated to '${status}'`, { bookingId, status, updatedBy });

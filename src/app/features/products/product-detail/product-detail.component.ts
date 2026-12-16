@@ -1,8 +1,9 @@
-import { Component, inject, OnInit, ElementRef, ViewChild } from '@angular/core';
+import { Component, inject, OnInit, ElementRef, ViewChild, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { DataService } from '../../../core/services/data.service';
+import { SupabaseService } from '../../../core/services/supabase.service';
 import { CartService } from '../../../core/services/cart.service';
 import { FavouritesService } from '../../../core/services/favourites.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -23,12 +24,17 @@ export class ProductDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private seoService = inject(SeoService);
+  private supabaseService = inject(SupabaseService);
   dataService = inject(DataService);
   cartService = inject(CartService);
   favService = inject(FavouritesService);
   toastService = inject(ToastService);
   emailService = inject(EmailService);
   authService = inject(AuthService);
+
+  private currentRouteId = signal<string>('');
+  isFetchingDirect = signal<boolean>(false);
+  private fetchedDirectForId: string = '';
 
   product: ProductItem | null = null;
   quantity: number = 1;
@@ -96,27 +102,69 @@ export class ProductDetailComponent implements OnInit {
     return list[this.selectedImageIndex] || this.product?.image || '';
   }
 
+  constructor() {
+    effect(() => {
+      const id = this.currentRouteId();
+      if (!id) return;
+
+      const list = this.dataService.allProducts();
+      const found = list.find(p => p.id === id);
+
+      if (found) {
+        this.applyLoadedProduct(found);
+      } else if (this.dataService.isLoaded() && !this.dataService.isLoading() && this.fetchedDirectForId !== id) {
+        this.fetchedDirectForId = id;
+        this.fetchDirectFromSupabase(id);
+      }
+    });
+  }
+
+  private applyLoadedProduct(found: ProductItem): void {
+    const isSameProduct = this.product?.id === found.id;
+    this.product = found;
+    if (!isSameProduct) {
+      this.selectedImageIndex = 0;
+      this.imageLoaded = {};
+      this.imageFailed = {};
+    }
+
+    this.seoService.updateMeta({
+      title: `${found.name} — Specs, Images & Official Price | HiTech`,
+      description: `Buy ${found.name} (${found.brand}) online at HiTech. 100% genuine factory sealed with 1-year brand warranty and pan-India express delivery.`,
+      canonicalUrl: `/products/${found.id}`,
+      ogImage: found.image
+    });
+  }
+
+  private async fetchDirectFromSupabase(id: string): Promise<void> {
+    if (!this.supabaseService?.getProductById) return;
+    this.isFetchingDirect.set(true);
+    try {
+      const direct = await this.supabaseService.getProductById(id);
+      if (direct && this.currentRouteId() === id) {
+        this.applyLoadedProduct(direct);
+      }
+    } catch {
+      // Fallback safely to "Device Not Found" state
+    } finally {
+      this.isFetchingDirect.set(false);
+    }
+  }
+
   ngOnInit(): void {
     this.route.params.subscribe(params => {
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       }
 
-      const id = params['id'];
-      const found = this.dataService.allProducts().find(p => p.id === id);
-      if (found) {
-        this.product = found;
+      const id = params['id'] || '';
+      if (this.product?.id !== id) {
+        this.product = null;
         this.selectedImageIndex = 0;
         this.imageLoaded = {};
         this.imageFailed = {};
-
-        this.seoService.updateMeta({
-          title: `${found.name} — Specs, Images & Official Price | HiTech`,
-          description: `Buy ${found.name} (${found.brand}) online at HiTech. 100% genuine factory sealed with 1-year brand warranty and pan-India express delivery.`,
-          canonicalUrl: `/products/${found.id}`,
-          ogImage: found.image
-        });
       }
+      this.currentRouteId.set(id);
     });
   }
 

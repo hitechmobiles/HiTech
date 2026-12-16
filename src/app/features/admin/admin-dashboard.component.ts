@@ -329,7 +329,7 @@ export class AdminDashboardComponent implements OnInit {
       price: product.price,
       ownerPrice: product.ownerPrice || Math.round(product.price * 0.85),
       originalPrice: product.originalPrice || Math.round(product.price * 1.10),
-      stockQuantity: product.inStock ? 25 : 0,
+      stockQuantity: typeof product.stockQuantity === 'number' ? product.stockQuantity : (product.inStock ? 25 : 0),
       image: product.image,
       images: gallery,
       newGalleryUrl: '',
@@ -472,6 +472,7 @@ export class AdminDashboardComponent implements OnInit {
         images: gallery,
         description: this.productForm.description,
         isFeatured: this.productForm.isFeatured,
+        stockQuantity: Number(this.productForm.stockQuantity ?? (this.productForm.inStock ? 25 : 0)),
         inStock: this.productForm.inStock,
         specs,
         compatibleWith: this.productForm.compatibleWith
@@ -498,6 +499,7 @@ export class AdminDashboardComponent implements OnInit {
         images: gallery,
         description: this.productForm.description,
         isFeatured: this.productForm.isFeatured,
+        stockQuantity: Number(this.productForm.stockQuantity ?? (this.productForm.inStock ? 25 : 0)),
         inStock: this.productForm.inStock,
         specs,
         compatibleWith: this.productForm.compatibleWith
@@ -776,7 +778,8 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   copyCredentials(owner: ShopOwner): void {
-    const text = `HiTech Shop Partner Access:\nOutlet: ${owner.shopName}\nLogin: ${owner.email}\nPassword: ${owner.defaultPasswordPlain || 'Owner@HiTech123'}\nWholesale Tier: ${owner.bulkDiscountTier}\nPortal: https://hitech.com/auth/login`;
+    const portalOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://hitechmobiles.tech';
+    const text = `HiTech Shop Partner Access:\nOutlet: ${owner.shopName}\nLogin: ${owner.email}\nPassword: ${owner.defaultPasswordPlain || 'Owner@HiTech123'}\nWholesale Tier: ${owner.bulkDiscountTier}\nPortal: ${portalOrigin}/auth/login`;
     navigator.clipboard.writeText(text).then(() => {
       this.toastService.show('Credentials copied to clipboard! You can share them with the owner.', 'success');
     });

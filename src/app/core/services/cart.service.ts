@@ -13,6 +13,7 @@ export class CartService {
 
   readonly items = this._items.asReadonly();
   readonly isBulkMode = this._isBulkMode.asReadonly();
+  readonly bulkDiscountPercent = this._bulkDiscountPercent.asReadonly();
 
   // Computed signals
   readonly totalCount = computed(() =>

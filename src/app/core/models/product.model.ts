@@ -34,6 +34,7 @@ export interface ProductItem {
   views?: ProductImageView[];
   specs?: ProductSpecs;
   compatibleWith?: string;
+  stockQuantity?: number;
   inStock: boolean;
   isFeatured?: boolean;
   description: string;

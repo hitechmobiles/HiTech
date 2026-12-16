@@ -1,7 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { DataService } from '../../core/services/data.service';
+import { SupabaseService, OfferRecord } from '../../core/services/supabase.service';
 import { ProductCardComponent } from '../../shared/components/product-card/product-card.component';
 import { ServiceCardComponent } from '../../shared/components/service-card/service-card.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
@@ -14,11 +15,25 @@ import { ServiceBookingItem } from '../../core/models/service.model';
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss']
 })
-export class DashboardComponent {
+export class DashboardComponent implements OnInit {
   dataService = inject(DataService);
+  private supabaseService = inject(SupabaseService);
   private router = inject(Router);
 
   activeTab: 'all' | 'phone' | 'accessory' = 'all';
+  activeOffers = signal<OfferRecord[]>([]);
+
+  ngOnInit(): void {
+    this.supabaseService?.getActiveOffers?.()
+      .then((offers) => {
+        if (Array.isArray(offers) && offers.length > 0) {
+          this.activeOffers.set(offers);
+        }
+      })
+      .catch(() => {
+        // Non-fatal when offline or no offers scheduled
+      });
+  }
 
   get displayedProducts() {
     if (this.activeTab === 'phone') {

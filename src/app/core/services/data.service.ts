@@ -94,28 +94,60 @@ export class DataService {
         }
       }
 
-      // 3. Load Services
-      const localServices = localStorage.getItem(STORAGE_KEYS.SERVICES);
-      if (localServices) {
-        this._services.set(JSON.parse(localServices));
-      } else {
-        this.http.get<ServiceBookingItem[]>('data/services.json').subscribe({
-          next: (data) => this._services.set(data),
-          error: (err) => this.logger.error('DataService', 'Failed to load services.json', err)
-        });
+      // 3. Load Services (Supabase first -> localStorage -> public/data/services.json)
+      let servicesLoadedFromSupabase = false;
+      try {
+        const supaServices = await this.supabaseService?.getServices?.();
+        if (Array.isArray(supaServices) && supaServices.length > 0) {
+          this._services.set(supaServices);
+          try {
+            localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(supaServices));
+          } catch {}
+          servicesLoadedFromSupabase = true;
+        }
+      } catch {
+        // Fallback when services table is not yet initialized
       }
 
-      // 4. Load Shop Owners
-      const localOwners = localStorage.getItem(STORAGE_KEYS.SHOP_OWNERS);
-      if (localOwners) {
-        try {
-          this._shopOwners.set(JSON.parse(localOwners));
-        } catch {}
-      } else {
-        this.http.get<ShopOwner[]>('data/shop-owners.json').subscribe({
-          next: (data) => this._shopOwners.set(data),
-          error: (err) => this.logger.error('DataService', 'Failed to load shop-owners.json', err)
-        });
+      if (!servicesLoadedFromSupabase) {
+        const localServices = localStorage.getItem(STORAGE_KEYS.SERVICES);
+        if (localServices) {
+          this._services.set(JSON.parse(localServices));
+        } else {
+          this.http.get<ServiceBookingItem[]>('data/services.json').subscribe({
+            next: (data) => this._services.set(data),
+            error: (err) => this.logger.error('DataService', 'Failed to load services.json', err)
+          });
+        }
+      }
+
+      // 4. Load Shop Owners (Supabase first -> localStorage -> public/data/shop-owners.json)
+      let ownersLoadedFromSupabase = false;
+      try {
+        const supaOwners = await this.supabaseService?.getShopOwners?.();
+        if (Array.isArray(supaOwners) && supaOwners.length > 0) {
+          this._shopOwners.set(supaOwners);
+          try {
+            this.persistOwners(supaOwners);
+          } catch {}
+          ownersLoadedFromSupabase = true;
+        }
+      } catch {
+        // Fallback when shop_owners table is not yet initialized
+      }
+
+      if (!ownersLoadedFromSupabase) {
+        const localOwners = localStorage.getItem(STORAGE_KEYS.SHOP_OWNERS);
+        if (localOwners) {
+          try {
+            this._shopOwners.set(JSON.parse(localOwners));
+          } catch {}
+        } else {
+          this.http.get<ShopOwner[]>('data/shop-owners.json').subscribe({
+            next: (data) => this._shopOwners.set(data),
+            error: (err) => this.logger.error('DataService', 'Failed to load shop-owners.json', err)
+          });
+        }
       }
 
       this._isLoaded.set(true);
@@ -306,24 +338,45 @@ export class DataService {
   // --- Services Modifiers ---
 
   toggleServiceAvailability(id: string): void {
+    let updatedSrv: ServiceBookingItem | undefined;
     this._services.update(list => {
-      const updated = list.map(srv => srv.id === id ? { ...srv, available: !srv.available } : srv);
+      const updated = list.map(srv => {
+        if (srv.id === id) {
+          updatedSrv = { ...srv, available: !srv.available };
+          return updatedSrv;
+        }
+        return srv;
+      });
       localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(updated));
       return updated;
     });
+    if (updatedSrv) {
+      this.supabaseService?.upsertService?.(updatedSrv)?.catch(() => {});
+    }
   }
 
   updateServicePrice(id: string, newPrice: number): void {
+    let updatedSrv: ServiceBookingItem | undefined;
     this._services.update(list => {
-      const updated = list.map(srv => srv.id === id ? { ...srv, startingPrice: newPrice } : srv);
+      const updated = list.map(srv => {
+        if (srv.id === id) {
+          updatedSrv = { ...srv, startingPrice: newPrice };
+          return updatedSrv;
+        }
+        return srv;
+      });
       localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(updated));
       return updated;
     });
+    if (updatedSrv) {
+      this.supabaseService?.upsertService?.(updatedSrv)?.catch(() => {});
+    }
   }
 
   // --- Shop Owners Modifiers ---
 
   toggleShopOwnerStatus(id: string): void {
+    let updatedOwner: ShopOwner | undefined;
     this._shopOwners.update(list => {
       const updated = list.map(owner => {
         if (owner.id === id) {
@@ -331,31 +384,40 @@ export class DataService {
             return owner;
           }
           const newStatus: 'active' | 'suspended' = owner.status === 'active' ? 'suspended' : 'active';
-          return { ...owner, status: newStatus };
+          updatedOwner = { ...owner, status: newStatus };
+          return updatedOwner;
         }
         return owner;
       });
       this.persistOwners(updated);
       return updated;
     });
+    if (updatedOwner) {
+      this.supabaseService?.upsertShopOwner?.(updatedOwner)?.catch(() => {});
+    }
   }
 
   updateShopOwnerCredentials(id: string, email: string, passwordPlain?: string, tier?: string): void {
+    let updatedOwner: ShopOwner | undefined;
     this._shopOwners.update(list => {
       const updated = list.map(owner => {
         if (owner.id === id) {
-          return {
+          updatedOwner = {
             ...owner,
             email: email || owner.email,
             defaultPasswordPlain: passwordPlain || owner.defaultPasswordPlain,
             bulkDiscountTier: tier || owner.bulkDiscountTier
           };
+          return updatedOwner;
         }
         return owner;
       });
       this.persistOwners(updated);
       return updated;
     });
+    if (updatedOwner) {
+      this.supabaseService?.upsertShopOwner?.(updatedOwner)?.catch(() => {});
+    }
   }
 
   approveShopOwner(id: string, email: string, passwordPlain: string, tier: string): ShopOwner | null {
@@ -375,6 +437,9 @@ export class DataService {
       this.persistOwners(updated);
       return updated;
     });
+    if (approved) {
+      this.supabaseService?.upsertShopOwner?.(approved)?.catch(() => {});
+    }
     return approved;
   }
 
@@ -401,14 +466,29 @@ export class DataService {
       return updated;
     });
 
+    this.supabaseService?.upsertShopOwner?.(newOwner)?.catch(() => {});
+
     return newOwner;
   }
 
   async refreshShopOwners(): Promise<ShopOwner[]> {
     try {
-      const remote = await firstValueFrom(
-        this.http.get<ShopOwner[]>('data/shop-owners.json')
-      );
+      let remote: ShopOwner[] | null = null;
+      try {
+        const supaOwners = await this.supabaseService?.getShopOwners?.();
+        if (Array.isArray(supaOwners) && supaOwners.length > 0) {
+          remote = supaOwners;
+        }
+      } catch {
+        // Fall back to static JSON if Supabase table isn't ready
+      }
+
+      if (!remote) {
+        remote = await firstValueFrom(
+          this.http.get<ShopOwner[]>('data/shop-owners.json')
+        );
+      }
+
       if (Array.isArray(remote)) {
         const current = this._shopOwners();
         const merged = [...current];

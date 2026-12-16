@@ -6,11 +6,12 @@ import { DataService } from '../../core/services/data.service';
 import { CartService } from '../../core/services/cart.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ProductItem } from '../../core/models/product.model';
+import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 
 @Component({
   selector: 'app-favourites',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, LoadingSpinnerComponent],
   templateUrl: './favourites.component.html',
   styleUrls: ['./favourites.component.scss']
 })

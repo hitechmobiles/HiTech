@@ -18,7 +18,7 @@
         @if (cartService.isBulkMode()) {
           <div class="bulk-alert glass-panel animate-fade-in">
             <span class="badge badge-purple">Wholesale Tier</span>
-            <p>You are shopping as a <strong>Verified Shop Partner</strong>. 15% wholesale bulk order discount has been applied to all items.</p>
+            <p>You are shopping as a <strong>Verified Shop Partner</strong>. {{ cartService.bulkDiscountPercent() }}% wholesale bulk order discount has been applied to all items.</p>
           </div>
         }
 

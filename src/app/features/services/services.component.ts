@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -24,6 +24,28 @@ export class ServicesComponent implements OnInit {
   toastService = inject(ToastService);
   distanceService = inject(DistanceService);
   private route = inject(ActivatedRoute);
+  private pendingServiceId = signal<string>('');
+  private lastOpenedServiceParam: string = '';
+
+  constructor() {
+    effect(() => {
+      const srvId = this.pendingServiceId();
+      if (!srvId || this.lastOpenedServiceParam === srvId) return;
+
+      if (srvId === 'custom' || srvId === 'srv-custom') {
+        this.lastOpenedServiceParam = srvId;
+        this.openCustomServiceBooking();
+        return;
+      }
+
+      const servicesList = this.dataService.services();
+      const found = servicesList.find(s => s.id === srvId);
+      if (found) {
+        this.lastOpenedServiceParam = srvId;
+        this.openBookingModal(found);
+      }
+    });
+  }
 
   selectedCategory: string = 'all';
   activeBookingModal: boolean = false;
@@ -68,15 +90,11 @@ export class ServicesComponent implements OnInit {
 
   ngOnInit(): void {
     this.route.queryParams.subscribe(params => {
-      const srvId = params['selectedService'];
-      if (srvId === 'custom' || srvId === 'srv-custom') {
-        this.openCustomServiceBooking();
-      } else if (srvId) {
-        const found = this.dataService.services().find(s => s.id === srvId);
-        if (found) {
-          this.openBookingModal(found);
-        }
+      const srvId = params['selectedService'] || '';
+      if (srvId !== this.pendingServiceId()) {
+        this.lastOpenedServiceParam = '';
       }
+      this.pendingServiceId.set(srvId);
     });
   }
 

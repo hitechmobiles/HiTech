@@ -118,7 +118,7 @@ module.exports = async function handler(req, res) {
           : Math.round(product.price * 0.85);
 
         const stockQuantity = (product.inStock !== false)
-          ? (product.stockQuantity || 25)
+          ? (typeof product.stockQuantity === 'number' ? product.stockQuantity : 25)
           : 0;
 
         const rowPayload = {

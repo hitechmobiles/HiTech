@@ -435,7 +435,7 @@
         </div>
       </div>
     </div>
-  } @else if (!dataService.isLoaded() || dataService.isLoading()) {
+  } @else if (!dataService.isLoaded() || dataService.isLoading() || isFetchingDirect()) {
     <app-loading-spinner
       message="Retrieving device specifications & gallery..."
       subMessage="Connecting to Supabase PostgreSQL & Cloudinary CDN">

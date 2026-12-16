@@ -2,6 +2,8 @@ import { Injectable, signal, computed } from '@angular/core';
 import { createClient, SupabaseClient, User, Session } from '@supabase/supabase-js';
 import { environment } from '../../../environments/environment';
 import { ProductItem } from '../models/product.model';
+import { ServiceBookingItem, ServiceBookingRequest } from '../models/service.model';
+import { ShopOwner } from '../models/shop-owner.model';
 
 export interface ProductRecord {
   id: string;
@@ -192,6 +194,7 @@ export class SupabaseService {
       image: row.thumbnail_url || images[0] || '',
       images,
       specs: row.specs || {},
+      stockQuantity: typeof row.stock_quantity === 'number' ? row.stock_quantity : (row.in_stock ? 25 : 0),
       inStock: row.in_stock,
       isFeatured: row.is_featured,
       description: row.description || ''
@@ -284,7 +287,7 @@ export class SupabaseService {
       price: product.price,
       owner_price: product.ownerPrice,
       original_price: product.originalPrice,
-      stock_quantity: (product.inStock !== false) ? 25 : 0,
+      stock_quantity: (product.inStock !== false) ? (product.stockQuantity ?? 25) : 0,
       is_featured: product.isFeatured ?? false,
       specs: product.specs ?? {},
       thumbnail_url: (normalizedImages[0]?.url) || product.image,
@@ -514,6 +517,185 @@ export class SupabaseService {
       createdAt: row.created_at,
       ownerNotifiedViaEmail: true
     }));
+  }
+
+  // --- SERVICES API ---
+
+  async getServices(): Promise<ServiceBookingItem[]> {
+    const { data, error } = await this.client
+      .from('services')
+      .select('*')
+      .order('id', { ascending: true });
+
+    if (error) throw error;
+    return (data || []).map((row: any) => ({
+      id: row.id,
+      name: row.name,
+      category: row.category,
+      startingPrice: Number(row.starting_price || 0),
+      estimatedTime: row.estimated_time || '',
+      warrantyPeriod: row.warranty_period || '',
+      description: row.description || '',
+      icon: row.icon || 'screen',
+      isPopular: !!row.is_popular,
+      available: row.available !== false,
+      includedPoints: Array.isArray(row.included_points) ? row.included_points : []
+    }));
+  }
+
+  async upsertService(service: ServiceBookingItem): Promise<void> {
+    const { error } = await this.client
+      .from('services')
+      .upsert({
+        id: service.id,
+        name: service.name,
+        category: service.category,
+        starting_price: Number(service.startingPrice || 0),
+        estimated_time: service.estimatedTime || '',
+        warranty_period: service.warrantyPeriod || '',
+        description: service.description || '',
+        icon: service.icon || 'screen',
+        is_popular: !!service.isPopular,
+        available: service.available !== false,
+        included_points: service.includedPoints || []
+      }, { onConflict: 'id' });
+
+    if (error) throw error;
+  }
+
+  // --- SHOP OWNERS API ---
+
+  async getShopOwners(): Promise<ShopOwner[]> {
+    const { data, error } = await this.client
+      .from('shop_owners')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return (data || []).map((row: any) => ({
+      id: row.id,
+      email: row.email,
+      passwordHash: row.password_hash || undefined,
+      defaultPasswordPlain: row.default_password_plain || undefined,
+      role: row.role || 'shopowner',
+      shopName: row.shop_name,
+      ownerName: row.owner_name,
+      phone: row.phone,
+      location: row.location,
+      shopPhoto: row.shop_photo || '',
+      gstNumber: row.gst_number || '',
+      status: row.status || 'pending',
+      registeredDate: row.registered_date || '',
+      bulkDiscountTier: row.bulk_discount_tier || 'Silver (10% OFF)'
+    }));
+  }
+
+  async upsertShopOwner(owner: ShopOwner): Promise<void> {
+    const { error } = await this.client
+      .from('shop_owners')
+      .upsert({
+        id: owner.id,
+        email: owner.email,
+        password_hash: owner.passwordHash || null,
+        default_password_plain: owner.defaultPasswordPlain || '',
+        role: owner.role || 'shopowner',
+        shop_name: owner.shopName,
+        owner_name: owner.ownerName,
+        phone: owner.phone,
+        location: owner.location,
+        shop_photo: owner.shopPhoto || '',
+        gst_number: owner.gstNumber || '',
+        status: owner.status || 'pending',
+        registered_date: owner.registeredDate || new Date().toISOString().split('T')[0],
+        bulk_discount_tier: owner.bulkDiscountTier || 'Silver (10% OFF)'
+      }, { onConflict: 'id' });
+
+    if (error) throw error;
+  }
+
+  // --- SERVICE BOOKINGS API ---
+
+  async getServiceBookings(): Promise<ServiceBookingRequest[]> {
+    const { data, error } = await this.client
+      .from('service_bookings')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return (data || []).map((row: any) => ({
+      id: row.id,
+      serviceId: row.service_id,
+      serviceName: row.service_name,
+      customIssueTitle: row.custom_issue_title || undefined,
+      deviceModel: row.device_model,
+      issueDescription: row.issue_description || '',
+      customerName: row.customer_name,
+      customerPhone: row.customer_phone,
+      customerEmail: row.customer_email || undefined,
+      customerAddress: row.customer_address,
+      pincode: row.pincode || undefined,
+      distanceKm: row.distance_km != null ? Number(row.distance_km) : undefined,
+      pickupEligible: !!row.pickup_eligible,
+      fulfillmentMode: row.fulfillment_mode,
+      preferredDate: row.preferred_date || '',
+      preferredTimeSlot: row.preferred_time_slot || '',
+      estimatedPrice: Number(row.estimated_price || 0),
+      status: row.status || 'Pending',
+      placedByRole: row.placed_by_role || 'user',
+      shopOwnerId: row.shop_owner_id || undefined,
+      shopName: row.shop_name || undefined,
+      statusHistory: Array.isArray(row.status_history) ? row.status_history : [],
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    }));
+  }
+
+  async submitServiceBooking(booking: ServiceBookingRequest): Promise<void> {
+    const { error } = await this.client
+      .from('service_bookings')
+      .upsert({
+        id: booking.id,
+        service_id: booking.serviceId,
+        service_name: booking.serviceName,
+        custom_issue_title: booking.customIssueTitle || null,
+        device_model: booking.deviceModel,
+        issue_description: booking.issueDescription || '',
+        customer_name: booking.customerName,
+        customer_phone: booking.customerPhone,
+        customer_email: booking.customerEmail || null,
+        customer_address: booking.customerAddress,
+        pincode: booking.pincode || null,
+        distance_km: booking.distanceKm ?? null,
+        pickup_eligible: !!booking.pickupEligible,
+        fulfillment_mode: booking.fulfillmentMode,
+        preferred_date: booking.preferredDate || '',
+        preferred_time_slot: booking.preferredTimeSlot || '',
+        estimated_price: Number(booking.estimatedPrice || 0),
+        status: booking.status || 'Pending',
+        placed_by_role: booking.placedByRole || 'user',
+        shop_owner_id: booking.shopOwnerId || null,
+        shop_name: booking.shopName || null,
+        status_history: booking.statusHistory || []
+      }, { onConflict: 'id' });
+
+    if (error) throw error;
+  }
+
+  async updateServiceBookingStatus(
+    bookingId: string,
+    status: ServiceBookingRequest['status'],
+    statusHistory: ServiceBookingRequest['statusHistory']
+  ): Promise<void> {
+    const { error } = await this.client
+      .from('service_bookings')
+      .update({
+        status,
+        status_history: statusHistory || [],
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', bookingId);
+
+    if (error) throw error;
   }
 }
 

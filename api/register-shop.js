@@ -155,7 +155,36 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  // 2. Immediate Code-Level Sync (GitHub Commit & Workflow Dispatch)
+  // 1b. Persist to Supabase PostgreSQL shop_owners (if configured & table migrated)
+  let supabaseSynced = false;
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (supabaseUrl && supabaseKey) {
+    try {
+      const { createClient } = require('@supabase/supabase-js');
+      const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false } });
+      const { error: dbErr } = await supabase.from('shop_owners').upsert({
+        id: newOwner.id,
+        email: newOwner.email,
+        default_password_plain: '',
+        role: 'shopowner',
+        shop_name: newOwner.shopName,
+        owner_name: newOwner.ownerName,
+        phone: newOwner.phone,
+        location: newOwner.location,
+        shop_photo: newOwner.shopPhoto,
+        gst_number: newOwner.gstNumber,
+        status: newOwner.status || 'pending',
+        registered_date: newOwner.registeredDate,
+        bulk_discount_tier: newOwner.bulkDiscountTier
+      }, { onConflict: 'id' });
+      if (!dbErr) supabaseSynced = true;
+    } catch (sbErr) {
+      console.warn('Supabase shop_owners sync notice:', sbErr?.message || sbErr);
+    }
+  }
+
+  // 2. Legacy GitHub Code-Level Sync (optional fallback if token exists)
   const githubToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
   const repoOwner = process.env.GITHUB_OWNER || 'hitechmobiles';
   const repoName = process.env.GITHUB_REPO || 'HiTech';

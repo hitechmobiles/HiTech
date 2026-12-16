@@ -13,7 +13,12 @@
     }
   </div>
 
-  @if (favouriteProducts.length > 0) {
+  @if (!dataService.isLoaded() || dataService.isLoading()) {
+    <app-loading-spinner
+      message="Loading your saved wishlist..."
+      subMessage="Syncing product availability with real-time catalog">
+    </app-loading-spinner>
+  } @else if (favouriteProducts.length > 0) {
   <div class="fav-grid animate-fade-in">
     @for (item of favouriteProducts; track item.id) {
       <div class="fav-card glass-panel" [class.out-of-stock]="!item.inStock">

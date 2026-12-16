@@ -274,6 +274,86 @@ module.exports = async function handler(req, res) {
         return res.status(200).json({ success: true, order: data });
       }
 
+      case 'upsert-service': {
+        const { service } = req.body;
+        if (!service || !service.id || !service.name) {
+          return res.status(400).json({ error: 'Service id and name required' });
+        }
+
+        const { data, error } = await supabase
+          .from('services')
+          .upsert({
+            id: service.id,
+            name: service.name,
+            category: service.category || 'Hardware',
+            starting_price: Number(service.startingPrice || 0),
+            estimated_time: service.estimatedTime || '',
+            warranty_period: service.warrantyPeriod || '',
+            description: service.description || '',
+            icon: service.icon || 'screen',
+            is_popular: !!service.isPopular,
+            available: service.available !== false,
+            included_points: service.includedPoints || []
+          }, { onConflict: 'id' })
+          .select()
+          .single();
+
+        if (error) throw error;
+        return res.status(200).json({ success: true, service: data });
+      }
+
+      case 'upsert-shop-owner': {
+        const { owner } = req.body;
+        if (!owner || !owner.id || !owner.email) {
+          return res.status(400).json({ error: 'Shop owner id and email required' });
+        }
+
+        const { data, error } = await supabase
+          .from('shop_owners')
+          .upsert({
+            id: owner.id,
+            email: owner.email,
+            password_hash: owner.passwordHash || null,
+            default_password_plain: owner.defaultPasswordPlain || '',
+            role: owner.role || 'shopowner',
+            shop_name: owner.shopName,
+            owner_name: owner.ownerName,
+            phone: owner.phone,
+            location: owner.location,
+            shop_photo: owner.shopPhoto || '',
+            gst_number: owner.gstNumber || '',
+            status: owner.status || 'pending',
+            registered_date: owner.registeredDate || new Date().toISOString().split('T')[0],
+            bulk_discount_tier: owner.bulkDiscountTier || 'Silver (10% OFF)'
+          }, { onConflict: 'id' })
+          .select()
+          .single();
+
+        if (error) throw error;
+        return res.status(200).json({ success: true, owner: data });
+      }
+
+      case 'update-booking-status': {
+        const { bookingId, status, statusHistory } = req.body;
+        if (!bookingId || !status) {
+          return res.status(400).json({ error: 'bookingId and status required' });
+        }
+
+        const { data, error } = await supabase
+          .from('service_bookings')
+          .update({
+            status,
+            status_history: statusHistory || [],
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', bookingId)
+          .select()
+          .single();
+
+        if (error) throw error;
+        return res.status(200).json({ success: true, booking: data });
+      }
+
       default:
         return res.status(400).json({ error: `Unknown action: ${action}` });
     }

@@ -544,6 +544,12 @@ export class SupabaseService {
   }
 
   async upsertService(service: ServiceBookingItem): Promise<void> {
+    const apiRes = await this.callAdminCatalogApi({
+      action: 'upsert-service',
+      service
+    });
+    if (apiRes && apiRes.success) return;
+
     const { error } = await this.client
       .from('services')
       .upsert({
@@ -591,6 +597,12 @@ export class SupabaseService {
   }
 
   async upsertShopOwner(owner: ShopOwner): Promise<void> {
+    const apiRes = await this.callAdminCatalogApi({
+      action: 'upsert-shop-owner',
+      owner
+    });
+    if (apiRes && apiRes.success) return;
+
     const { error } = await this.client
       .from('shop_owners')
       .upsert({
@@ -686,6 +698,14 @@ export class SupabaseService {
     status: ServiceBookingRequest['status'],
     statusHistory: ServiceBookingRequest['statusHistory']
   ): Promise<void> {
+    const apiRes = await this.callAdminCatalogApi({
+      action: 'update-booking-status',
+      bookingId,
+      status,
+      statusHistory
+    });
+    if (apiRes && apiRes.success) return;
+
     const { error } = await this.client
       .from('service_bookings')
       .update({

@@ -8,6 +8,7 @@ import { FavouritesService } from '../../../core/services/favourites.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { EmailService } from '../../../core/services/email.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { resolveCloudinaryProductGallery } from '../../../core/utils/cloudinary.util';
 
 @Component({
   selector: 'app-product-card',
@@ -86,10 +87,7 @@ export class ProductCardComponent {
   }
 
   get productImages(): string[] {
-    if (this.product.images && this.product.images.length > 0) {
-      return this.product.images.slice(0, 3);
-    }
-    return [this.product.image || this.defaultFallbackImage];
+    return resolveCloudinaryProductGallery(this.product?.images, this.product?.image).slice(0, 3);
   }
 
   get currentImage(): string {

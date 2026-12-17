@@ -1,0 +1,113 @@
+import { environment } from '../../../environments/environment';
+
+const DEFAULT_CLOUD_NAME = 'vvhl0lp8';
+const DEFAULT_PRODUCT_IMAGE_PUBLIC_ID = 'main-sample.png';
+
+/**
+ * Returns the active Cloudinary cloud name, falling back safely to the project default.
+ */
+export function getCloudinaryCloudName(): string {
+  const configured = (environment?.cloudinary?.cloudName || '').trim();
+  return configured || DEFAULT_CLOUD_NAME;
+}
+
+/**
+ * Returns the Cloudinary-hosted default product image URL (optimized with f_auto,q_auto).
+ */
+export function getDefaultCloudinaryProductImageUrl(): string {
+  const cloudName = getCloudinaryCloudName();
+  return `https://res.cloudinary.com/${cloudName}/image/upload/f_auto,q_auto/${DEFAULT_PRODUCT_IMAGE_PUBLIC_ID}`;
+}
+
+/**
+ * Returns true strictly for valid Cloudinary delivery URLs (blocking third-party / Unsplash URLs).
+ */
+export function isCloudinaryUrl(url?: string | null): url is string {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed.startsWith('https://res.cloudinary.com/') && !trimmed.startsWith('http://res.cloudinary.com/')) {
+    return false;
+  }
+  const cloudName = getCloudinaryCloudName();
+  return trimmed.includes(`res.cloudinary.com/${cloudName}/`);
+}
+
+/**
+ * Optimizes a valid Cloudinary URL with f_auto,q_auto if not already transformed.
+ * Returns empty string if URL is not from Cloudinary.
+ */
+export function formatCloudinaryImageUrl(
+  url?: string | null,
+  options: { width?: number; height?: number; crop?: string; quality?: string } = {}
+): string {
+  if (!isCloudinaryUrl(url)) return '';
+  const normalized = url.trim().replace(/^http:\/\//i, 'https://');
+
+  const uploadMarker = '/image/upload/';
+  const uploadIdx = normalized.indexOf(uploadMarker);
+  if (uploadIdx === -1) return normalized;
+
+  const afterUpload = normalized.slice(uploadIdx + uploadMarker.length);
+  const firstSegment = afterUpload.split('/')[0] || '';
+  const hasExistingTransform =
+    firstSegment.includes('f_auto') ||
+    firstSegment.includes('q_auto') ||
+    firstSegment.includes('w_') ||
+    firstSegment.includes('c_');
+
+  if (hasExistingTransform) {
+    return normalized;
+  }
+
+  const quality = options.quality || 'auto';
+  const widthPart = options.width ? `,w_${options.width}` : '';
+  const heightPart = options.height ? `,h_${options.height}` : '';
+  const cropPart = options.width || options.height ? `,c_${options.crop || 'limit'}` : '';
+  const transform = `f_auto,q_${quality}${widthPart}${heightPart}${cropPart}`;
+
+  return normalized.replace(uploadMarker, `${uploadMarker}${transform}/`);
+}
+
+/**
+ * Filters product image candidates strictly to Cloudinary URLs.
+ * If none are Cloudinary URLs, returns the single Cloudinary default image (`main-sample.png`).
+ */
+export function resolveCloudinaryProductGallery(
+  galleryUrls?: Array<string | null | undefined>,
+  primaryUrl?: string | null
+): string[] {
+  const candidates: string[] = [];
+  if (primaryUrl) candidates.push(primaryUrl);
+  if (Array.isArray(galleryUrls)) {
+    candidates.push(...(galleryUrls.filter(Boolean) as string[]));
+  }
+
+  const seen = new Set<string>();
+  const resolved: string[] = [];
+
+  for (const candidate of candidates) {
+    if (!isCloudinaryUrl(candidate)) continue;
+    const optimized = formatCloudinaryImageUrl(candidate);
+    if (optimized && !seen.has(optimized)) {
+      seen.add(optimized);
+      resolved.push(optimized);
+    }
+  }
+
+  if (resolved.length === 0) {
+    return [getDefaultCloudinaryProductImageUrl()];
+  }
+
+  return resolved;
+}
+
+/**
+ * Resolves a single product thumbnail strictly from Cloudinary, defaulting to Cloudinary `main-sample.png`.
+ */
+export function resolveCloudinaryProductThumbnail(
+  primaryUrl?: string | null,
+  galleryUrls?: Array<string | null | undefined>
+): string {
+  const gallery = resolveCloudinaryProductGallery(galleryUrls, primaryUrl);
+  return gallery[0];
+}

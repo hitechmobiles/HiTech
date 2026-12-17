@@ -5,6 +5,7 @@ import { ProductItem } from '../models/product.model';
 import { ServiceBookingItem } from '../models/service.model';
 import { ShopOwner, ShopRegistrationForm } from '../models/shop-owner.model';
 import { parseDiscountPercent } from '../utils/wholesale.util';
+import { resolveCloudinaryProductGallery } from '../utils/cloudinary.util';
 import { LoggerService } from './logger.service';
 import { SupabaseService } from './supabase.service';
 
@@ -82,14 +83,22 @@ export class DataService {
         const localProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
         if (localProducts) {
           try {
-            this._products.set(JSON.parse(localProducts));
+            const parsed = JSON.parse(localProducts) as ProductItem[];
+            this._products.set(parsed.map(item => {
+              const images = resolveCloudinaryProductGallery(item.images, item.image);
+              return { ...item, image: images[0], images };
+            }));
           } catch {}
         }
 
         const localAccessories = localStorage.getItem(STORAGE_KEYS.ACCESSORIES);
         if (localAccessories) {
           try {
-            this._accessories.set(JSON.parse(localAccessories));
+            const parsed = JSON.parse(localAccessories) as ProductItem[];
+            this._accessories.set(parsed.map(item => {
+              const images = resolveCloudinaryProductGallery(item.images, item.image);
+              return { ...item, image: images[0], images };
+            }));
           } catch {}
         }
       }

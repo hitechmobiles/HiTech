@@ -4,6 +4,7 @@ import { environment } from '../../../environments/environment';
 import { ProductItem } from '../models/product.model';
 import { ServiceBookingItem, ServiceBookingRequest } from '../models/service.model';
 import { ShopOwner } from '../models/shop-owner.model';
+import { resolveCloudinaryProductGallery } from '../utils/cloudinary.util';
 
 export interface ProductRecord {
   id: string;
@@ -174,11 +175,11 @@ export class SupabaseService {
    * Helper to map a PostgreSQL row to the Angular ProductItem model
    */
   mapRecordToProductItem(row: ProductRecord): ProductItem {
-    const gallery = (row.product_images || [])
+    const rawGallery = (row.product_images || [])
       .sort((a, b) => a.display_order - b.display_order)
       .map(img => img.cloudinary_url);
 
-    const images = gallery.length > 0 ? gallery : [row.thumbnail_url];
+    const images = resolveCloudinaryProductGallery(rawGallery, row.thumbnail_url);
 
     return {
       id: row.id,
@@ -191,7 +192,7 @@ export class SupabaseService {
       originalPrice: row.original_price ? Number(row.original_price) : undefined,
       rating: Number(row.rating || 4.5),
       reviewsCount: Number(row.reviews_count || 0),
-      image: row.thumbnail_url || images[0] || '',
+      image: images[0],
       images,
       specs: row.specs || {},
       stockQuantity: typeof row.stock_quantity === 'number' ? row.stock_quantity : (row.in_stock ? 25 : 0),

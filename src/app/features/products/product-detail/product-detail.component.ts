@@ -11,6 +11,7 @@ import { SeoService } from '../../../core/services/seo.service';
 import { EmailService } from '../../../core/services/email.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ProductItem } from '../../../core/models/product.model';
+import { resolveCloudinaryProductGallery } from '../../../core/utils/cloudinary.util';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 
 @Component({
@@ -91,15 +92,15 @@ export class ProductDetailComponent implements OnInit {
   }
 
   get productImages(): string[] {
-    if (this.product?.images && this.product.images.length > 0) {
-      return this.product.images;
-    }
-    return this.product?.image ? [this.product.image] : [];
+    return resolveCloudinaryProductGallery(this.product?.images, this.product?.image);
   }
 
   get currentImage(): string {
+    if (this.imageFailed[this.selectedImageIndex]) {
+      return this.defaultFallbackImage;
+    }
     const list = this.productImages;
-    return list[this.selectedImageIndex] || this.product?.image || '';
+    return list[this.selectedImageIndex] || list[0] || this.defaultFallbackImage;
   }
 
   constructor() {
@@ -239,11 +240,11 @@ export class ProductDetailComponent implements OnInit {
   }
 
   onImageError(idx: number, event?: Event): void {
+    this.imageFailed[idx] = true;
+    this.imageLoaded[idx] = true;
     if (event?.target) {
       (event.target as HTMLImageElement).src = this.defaultFallbackImage;
     }
-    this.imageFailed[idx] = true;
-    this.imageLoaded[idx] = false;
   }
 
   openZoomModal(): void {

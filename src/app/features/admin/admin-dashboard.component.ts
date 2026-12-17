@@ -10,6 +10,7 @@ import { EmailService } from '../../core/services/email.service';
 import { CatalogPublishService, GithubPublishConfig } from '../../core/services/catalog-publish.service';
 import { DistanceService, HubConfig } from '../../core/services/distance.service';
 import { LoggerService } from '../../core/services/logger.service';
+import { getDefaultCloudinaryProductImageUrl } from '../../core/utils/cloudinary.util';
 import { SupabaseService, OfferRecord } from '../../core/services/supabase.service';
 import { CloudinaryService } from '../../core/services/cloudinary.service';
 import { ProductItem, ProductSpecs } from '../../core/models/product.model';
@@ -293,8 +294,8 @@ export class AdminDashboardComponent implements OnInit {
       ownerPrice: 0,
       originalPrice: 0,
       stockQuantity: 25,
-      image: 'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=800&q=80',
-      images: ['https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=800&q=80'],
+      image: getDefaultCloudinaryProductImageUrl(),
+      images: [getDefaultCloudinaryProductImageUrl()],
       newGalleryUrl: '',
       description: '',
       isFeatured: false,

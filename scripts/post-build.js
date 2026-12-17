@@ -30,16 +30,15 @@ if (fs.existsSync(distDir)) {
     }
   }
 
-  // 3. Create 404.html as a fallback for SPA routing on static hosting providers
-  const indexHtml = path.join(distDir, 'index.html');
-  const notFoundHtml = path.join(distDir, '404.html');
-  if (fs.existsSync(indexHtml)) {
-    fs.copyFileSync(indexHtml, notFoundHtml);
-  }
-  const browserNotFoundHtml = path.join(browserDir, '404.html');
-  if (fs.existsSync(indexHtml)) {
-    fs.copyFileSync(indexHtml, browserNotFoundHtml);
+  // 3. Remove any stale 404.html so Vercel filesystem routing falls cleanly through to /index.html (HTTP 200)
+  for (const staleNotFound of [
+    path.join(distDir, '404.html'),
+    path.join(browserDir, '404.html')
+  ]) {
+    if (fs.existsSync(staleNotFound)) {
+      fs.unlinkSync(staleNotFound);
+    }
   }
 
-  console.log('Post-build: Dual directory distribution & 404 fallback prepared successfully.');
+  console.log('Post-build: Dual directory distribution prepared successfully (SPA rewrites via vercel.json).');
 }

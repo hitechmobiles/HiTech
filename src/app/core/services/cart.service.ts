@@ -1,5 +1,6 @@
 import { Injectable, signal, computed, effect } from '@angular/core';
 import { ProductItem, CartItem } from '../models/product.model';
+import { resolveCloudinaryProductGallery } from '../utils/cloudinary.util';
 
 const CART_STORAGE_KEY = 'hitech_cart_items';
 
@@ -55,10 +56,14 @@ export class CartService {
       const saved = localStorage.getItem(CART_STORAGE_KEY);
       if (!saved) return [];
       const parsed = JSON.parse(saved);
-      return parsed.map((item: CartItem) => ({
-        ...item,
-        selectedPrice: item.selectedPrice ?? item.product.price
-      }));
+      return parsed.map((item: CartItem) => {
+        const safeGallery = resolveCloudinaryProductGallery(item.product?.images, item.product?.image);
+        return {
+          ...item,
+          product: item.product ? { ...item.product, image: safeGallery[0], images: safeGallery } : item.product,
+          selectedPrice: item.selectedPrice ?? item.product.price
+        };
+      });
     } catch {
       return [];
     }

@@ -2,6 +2,11 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import {
+  formatCloudinaryImageUrl,
+  getDefaultCloudinaryProductImageUrl,
+  isCloudinaryUrl
+} from '../utils/cloudinary.util';
 
 export interface CloudinaryUploadResponse {
   secure_url: string;
@@ -19,6 +24,14 @@ export interface CloudinaryUploadResponse {
 export class CloudinaryService {
   private http = inject(HttpClient);
   private cloudName = environment.cloudinary.cloudName;
+
+  isCloudinaryUrl(url?: string | null): boolean {
+    return isCloudinaryUrl(url);
+  }
+
+  getDefaultProductImageUrl(): string {
+    return getDefaultCloudinaryProductImageUrl();
+  }
 
   /**
    * Directly upload a product gallery image using Unsigned Preset
@@ -57,10 +70,8 @@ export class CloudinaryService {
   ): string {
     if (!publicIdOrUrl) return '';
 
-    // If it's already a full Cloudinary URL, inject transformations
     if (publicIdOrUrl.includes('res.cloudinary.com')) {
-      const transform = `f_auto,q_${options.quality || 'auto'}${options.width ? ',w_' + options.width : ''}${options.height ? ',h_' + options.height : ''},c_${options.crop || 'limit'}`;
-      return publicIdOrUrl.replace('/upload/', `/upload/${transform}/`);
+      return formatCloudinaryImageUrl(publicIdOrUrl, options) || publicIdOrUrl;
     }
 
     // If it's a raw public ID

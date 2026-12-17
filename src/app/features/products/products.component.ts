@@ -64,9 +64,10 @@ export class ProductsComponent implements OnInit {
       if (params['category']) {
         this.selectedCategory = params['category'];
       }
-      if (params['search']) {
-        this.searchQuery = params['search'];
-        this.requestForm.requestedProduct = params['search'];
+      const querySearch = params['search'] || params['q'];
+      if (querySearch) {
+        this.searchQuery = querySearch;
+        this.requestForm.requestedProduct = querySearch;
       }
       if (params['brand']) {
         this.selectedBrand = params['brand'];

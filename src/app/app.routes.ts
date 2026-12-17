@@ -65,6 +65,16 @@ export const routes: Routes = [
     title: 'Shop Owner Partner Portal — HiTech'
   },
   {
+    path: '404',
+    loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent),
+    title: '404 — Page Not Found | HiTech'
+  },
+  {
+    path: 'not-found',
+    loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent),
+    title: '404 — Page Not Found | HiTech'
+  },
+  {
     path: '**',
     loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent),
     title: '404 — Page Not Found | HiTech'

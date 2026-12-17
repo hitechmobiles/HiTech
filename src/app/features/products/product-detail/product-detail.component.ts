@@ -13,11 +13,12 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ProductItem } from '../../../core/models/product.model';
 import { resolveCloudinaryProductGallery } from '../../../core/utils/cloudinary.util';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
+import { NotFoundComponent } from '../../not-found/not-found.component';
 
 @Component({
   selector: 'app-product-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, LoadingSpinnerComponent],
+  imports: [CommonModule, FormsModule, RouterModule, LoadingSpinnerComponent, NotFoundComponent],
   templateUrl: './product-detail.component.html',
   styleUrls: ['./product-detail.component.scss']
 })
@@ -60,6 +61,10 @@ export class ProductDetailComponent implements OnInit {
   // Touch swipe support for mobile
   touchStartX: number = 0;
   touchEndX: number = 0;
+
+  get routeProductId(): string {
+    return this.currentRouteId();
+  }
 
   get isOwner(): boolean {
     return this.authService.isShopOwner();
@@ -144,9 +149,14 @@ export class ProductDetailComponent implements OnInit {
       const direct = await this.supabaseService.getProductById(id);
       if (direct && this.currentRouteId() === id) {
         this.applyLoadedProduct(direct);
+      } else if (!direct && this.currentRouteId() === id) {
+        this.seoService.updateMeta({
+          title: '404 — Product Not Found | HiTech Mobiles',
+          description: 'The requested product is unavailable or unlisted in our catalog.'
+        });
       }
     } catch {
-      // Fallback safely to "Device Not Found" state
+      // Fallback safely to "Product Not Found" 404 recovery view
     } finally {
       this.isFetchingDirect.set(false);
     }

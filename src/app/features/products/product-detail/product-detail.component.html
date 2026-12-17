@@ -441,16 +441,7 @@
       subMessage="Connecting to Supabase PostgreSQL & Cloudinary CDN">
     </app-loading-spinner>
   } @else {
-    <div class="product-not-found glass-panel animate-fade-in" style="text-align: center; padding: 4rem 1.5rem; margin-top: 2rem; border-radius: var(--radius-lg); border: 1px solid var(--border-subtle);">
-      <div style="font-size: 3.5rem; margin-bottom: 1rem; filter: drop-shadow(0 0 16px rgba(var(--primary-accent-rgb), 0.4));">📱</div>
-      <h2 style="font-size: 1.6rem; margin-bottom: 0.5rem; color: var(--text-white);">Device Not Found in Active Catalog</h2>
-      <p style="color: var(--text-secondary); max-width: 480px; margin: 0 auto 1.5rem; line-height: 1.6;">
-        The requested smartphone or accessory could not be found in our real-time inventory. It may have been unlisted or moved.
-      </p>
-      <a routerLink="/products" class="btn btn-primary btn-lg">
-        ← Browse Certified Catalog
-      </a>
-    </div>
+    <app-not-found scenario="product" [requestedResource]="'/products/' + routeProductId"></app-not-found>
   }
 
   <!-- Lightbox Zoom Modal -->

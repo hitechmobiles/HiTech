@@ -1,6 +1,6 @@
-import { Component, OnInit, inject, DestroyRef, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, DestroyRef, NgZone, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterOutlet, NavigationEnd, ActivatedRoute } from '@angular/router';
+import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs/operators';
 import { HeaderComponent } from './shared/components/header/header.component';
@@ -16,20 +16,28 @@ import { AnalyticsService } from './core/services/analytics.service';
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {
   toastService = inject(ToastService);
   private seoService = inject(SeoService);
   private analyticsService = inject(AnalyticsService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private ngZone = inject(NgZone);
+  private cdr = inject(ChangeDetectorRef);
 
   showScrollTop: boolean = false;
+  private scrollRafId: number | null = null;
+  private boundScrollListener: (() => void) | null = null;
 
-  @HostListener('window:scroll')
   onWindowScroll(): void {
-    if (typeof window !== 'undefined') {
-      const scrollY = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
-      this.showScrollTop = scrollY > 280;
+    if (typeof window === 'undefined') return;
+    const scrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+    const shouldShow = scrollY > 280;
+    if (shouldShow !== this.showScrollTop) {
+      this.ngZone.run(() => {
+        this.showScrollTop = shouldShow;
+        this.cdr.markForCheck();
+      });
     }
   }
 
@@ -47,6 +55,19 @@ export class AppComponent implements OnInit {
     // Initialize Google Analytics 4 tracking
     this.analyticsService.initialize();
 
+    if (typeof window !== 'undefined') {
+      this.ngZone.runOutsideAngular(() => {
+        this.boundScrollListener = () => {
+          if (this.scrollRafId !== null) return;
+          this.scrollRafId = window.requestAnimationFrame(() => {
+            this.scrollRafId = null;
+            this.onWindowScroll();
+          });
+        };
+        window.addEventListener('scroll', this.boundScrollListener, { passive: true });
+      });
+    }
+
     this.router.events
       .pipe(
         filter((e): e is NavigationEnd => e instanceof NavigationEnd),
@@ -61,6 +82,19 @@ export class AppComponent implements OnInit {
         }
         this.updateRouteSeo(event.urlAfterRedirects || event.url);
       });
+  }
+
+  ngOnDestroy(): void {
+    if (typeof window !== 'undefined') {
+      if (this.boundScrollListener) {
+        window.removeEventListener('scroll', this.boundScrollListener);
+        this.boundScrollListener = null;
+      }
+      if (this.scrollRafId !== null) {
+        window.cancelAnimationFrame(this.scrollRafId);
+        this.scrollRafId = null;
+      }
+    }
   }
 
   private updateRouteSeo(url: string): void {

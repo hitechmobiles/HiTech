@@ -46,6 +46,7 @@
             class="main-img"
             [class.is-rendered]="imageLoaded[selectedImageIndex] && !imageFailed[selectedImageIndex]"
             loading="eager"
+            decoding="async"
             fetchpriority="high"
             (load)="onImageLoaded(selectedImageIndex)"
             (error)="onImageError(selectedImageIndex, $event)" />
@@ -105,7 +106,7 @@
                   [class.active]="selectedImageIndex === $index"
                   (click)="selectImage($index)"
                   [title]="'View image ' + ($index + 1)">
-                  <img [src]="img" [alt]="product.name + ' thumb ' + ($index + 1)" class="thumb-img" />
+                  <img [src]="getThumbImage(img)" [alt]="product.name + ' thumb ' + ($index + 1)" class="thumb-img" loading="lazy" decoding="async" />
                 </button>
               }
             </div>

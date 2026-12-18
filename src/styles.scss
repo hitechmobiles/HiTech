@@ -101,7 +101,8 @@
 }
 
 html, body {
-  height: 100%;
+  min-height: 100%;
+  height: auto;
   background-color: var(--bg-deep);
   color: var(--text-primary);
   font-family: var(--font-body);
@@ -109,8 +110,13 @@ html, body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  overflow-x: clip;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-height, 76px) + 12px);
 }
 
 /* Custom Scrollbar */
@@ -210,11 +216,9 @@ img {
   }
 }
 
-/* Glassmorphic Surfaces */
+/* Glassmorphic & Elevated Surfaces (Optimized for Smooth 60fps Scrolling) */
 .glass-panel {
   background: var(--bg-card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
@@ -222,14 +226,12 @@ img {
 
 .glass-card {
   background: var(--grad-card);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  transition: all var(--transition-smooth);
+  transition: transform var(--transition-smooth), border-color var(--transition-fast), box-shadow var(--transition-smooth);
 
   &:hover {
-    transform: translateY(-4px);
+    transform: translateY(-3px);
     border-color: var(--border-accent);
     box-shadow: var(--shadow-glow);
   }
@@ -545,18 +547,15 @@ textarea.form-control {
    Makes the website feel like a native mobile app on smaller screens
    ========================================================================== */
 
-/* Smooth touch interactions & momentum scrolling */
+/* Smooth touch interactions & native momentum scrolling */
 @media (max-width: 768px) {
   html {
     -webkit-tap-highlight-color: transparent;
-    scroll-behavior: smooth;
-    overscroll-behavior-y: contain;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
 
-  body {
-    -webkit-overflow-scrolling: touch;
+  button, a, select, input, textarea, [role="button"] {
     touch-action: manipulation;
   }
 
@@ -701,7 +700,11 @@ textarea.form-control {
   .modal-card {
     max-width: 100%;
     width: 100%;
-    max-height: 92vh;
+    max-height: 90vh;
+    max-height: 90dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     border-radius: 20px 20px 0 0;
     padding: 1.5rem 1.25rem;
     animation: slideUpModal 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -771,6 +774,11 @@ textarea.form-control {
   .btn-block-mobile {
     width: 100% !important;
     justify-content: center !important;
+  }
+
+  .btn {
+    white-space: normal;
+    text-align: center;
   }
 }
 

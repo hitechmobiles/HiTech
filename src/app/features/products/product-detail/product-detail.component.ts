@@ -13,6 +13,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ProductItem } from '../../../core/models/product.model';
 import {
   OFFLINE_SVG_DATA_URI,
+  formatCloudinaryImageUrl,
   getDefaultCloudinaryProductImageUrl,
   resolveCloudinaryProductGallery
 } from '../../../core/utils/cloudinary.util';
@@ -99,7 +100,11 @@ export class ProductDetailComponent implements OnInit {
   }
 
   get productImages(): string[] {
-    return resolveCloudinaryProductGallery(this.product?.images, this.product?.image);
+    return resolveCloudinaryProductGallery(this.product?.images, this.product?.image, { width: 960 });
+  }
+
+  getThumbImage(url: string): string {
+    return formatCloudinaryImageUrl(url, { width: 240 }) || url;
   }
 
   get currentImage(): string {

@@ -47,7 +47,8 @@ export function isCloudinaryUrl(url?: string | null): url is string {
 }
 
 /**
- * Optimizes a valid Cloudinary URL with f_auto,q_auto if not already transformed.
+ * Optimizes a valid Cloudinary URL with f_auto,q_auto and optional responsive dimensions.
+ * Injects width/height/crop cleanly even when f_auto,q_auto is already present on the URL.
  * Returns empty string if URL is not from Cloudinary.
  */
 export function formatCloudinaryImageUrl(
@@ -63,22 +64,40 @@ export function formatCloudinaryImageUrl(
 
   const afterUpload = normalized.slice(uploadIdx + uploadMarker.length);
   const firstSegment = afterUpload.split('/')[0] || '';
-  const hasExistingTransform =
-    firstSegment.includes('f_auto') ||
-    firstSegment.includes('q_auto') ||
+  const restAfterFirstSegment = afterUpload.includes('/')
+    ? afterUpload.slice(afterUpload.indexOf('/'))
+    : '';
+
+  const hasAnyTransform =
+    firstSegment.includes('f_') ||
+    firstSegment.includes('q_') ||
     firstSegment.includes('w_') ||
+    firstSegment.includes('h_') ||
     firstSegment.includes('c_');
 
-  if (hasExistingTransform) {
-    return normalized;
-  }
+  const hasDimensionTransform =
+    firstSegment.includes('w_') ||
+    firstSegment.includes('h_') ||
+    firstSegment.includes('c_');
 
   const quality = options.quality || 'auto';
   const widthPart = options.width ? `,w_${options.width}` : '';
   const heightPart = options.height ? `,h_${options.height}` : '';
   const cropPart = options.width || options.height ? `,c_${options.crop || 'limit'}` : '';
-  const transform = `f_auto,q_${quality}${widthPart}${heightPart}${cropPart}`;
 
+  if (hasAnyTransform) {
+    if ((options.width || options.height) && !hasDimensionTransform) {
+      const mergedTransform = `${firstSegment}${widthPart}${heightPart}${cropPart}`;
+      return `${normalized.slice(0, uploadIdx + uploadMarker.length)}${mergedTransform}${restAfterFirstSegment}`;
+    }
+    if (options.width && firstSegment.includes('w_')) {
+      const updatedTransform = firstSegment.replace(/w_\d+/, `w_${options.width}`);
+      return `${normalized.slice(0, uploadIdx + uploadMarker.length)}${updatedTransform}${restAfterFirstSegment}`;
+    }
+    return normalized;
+  }
+
+  const transform = `f_auto,q_${quality}${widthPart}${heightPart}${cropPart}`;
   return normalized.replace(uploadMarker, `${uploadMarker}${transform}/`);
 }
 
@@ -88,7 +107,8 @@ export function formatCloudinaryImageUrl(
  */
 export function resolveCloudinaryProductGallery(
   galleryUrls?: Array<string | null | undefined>,
-  primaryUrl?: string | null
+  primaryUrl?: string | null,
+  options: { width?: number; height?: number; crop?: string; quality?: string } = {}
 ): string[] {
   const candidates: string[] = [];
   if (primaryUrl) candidates.push(primaryUrl);
@@ -101,7 +121,7 @@ export function resolveCloudinaryProductGallery(
 
   for (const candidate of candidates) {
     if (!isCloudinaryUrl(candidate)) continue;
-    const optimized = formatCloudinaryImageUrl(candidate);
+    const optimized = formatCloudinaryImageUrl(candidate, options);
     if (optimized && !seen.has(optimized)) {
       seen.add(optimized);
       resolved.push(optimized);
@@ -109,7 +129,8 @@ export function resolveCloudinaryProductGallery(
   }
 
   if (resolved.length === 0) {
-    return [getDefaultCloudinaryProductImageUrl()];
+    const defaultUrl = getDefaultCloudinaryProductImageUrl();
+    return [formatCloudinaryImageUrl(defaultUrl, options) || defaultUrl];
   }
 
   return resolved;
@@ -120,8 +141,9 @@ export function resolveCloudinaryProductGallery(
  */
 export function resolveCloudinaryProductThumbnail(
   primaryUrl?: string | null,
-  galleryUrls?: Array<string | null | undefined>
+  galleryUrls?: Array<string | null | undefined>,
+  options: { width?: number; height?: number; crop?: string; quality?: string } = {}
 ): string {
-  const gallery = resolveCloudinaryProductGallery(galleryUrls, primaryUrl);
+  const gallery = resolveCloudinaryProductGallery(galleryUrls, primaryUrl, options);
   return gallery[0];
 }

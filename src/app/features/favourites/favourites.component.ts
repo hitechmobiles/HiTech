@@ -28,7 +28,7 @@ export class FavouritesComponent {
   }
 
   getProductThumb(item: ProductItem): string {
-    return resolveCloudinaryProductThumbnail(item.image, item.images);
+    return resolveCloudinaryProductThumbnail(item.image, item.images, { width: 360 });
   }
 
   onImgError(event: Event): void {

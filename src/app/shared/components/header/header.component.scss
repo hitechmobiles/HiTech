@@ -425,7 +425,9 @@
   box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
   z-index: 999;
   max-height: calc(100vh - var(--header-height) - 64px);
+  max-height: calc(100dvh - var(--header-height) - 64px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 
   .mobile-nav {

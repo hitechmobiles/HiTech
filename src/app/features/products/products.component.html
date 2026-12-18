@@ -134,12 +134,20 @@
       message="Synchronizing certified catalog from cloud..."
       subMessage="Fetching latest models, live pricing, and verified inventory from Supabase">
     </app-loading-spinner>
-  } @else if (filteredProducts.length > 0) {
-    <div class="products-grid animate-fade-in">
-      @for (item of filteredProducts; track item.id) {
+  } @else if (filteredProductsSignal().length > 0) {
+    <div class="products-grid">
+      @for (item of visibleProducts(); track item.id) {
         <app-product-card [product]="item"></app-product-card>
       }
     </div>
+
+    @if (hasMoreProducts()) {
+      <div #loadMoreSentinel class="load-more-bar">
+        <button type="button" class="btn btn-outline load-more-btn" (click)="loadMoreProducts()">
+          Show More Products ({{ visibleProducts().length }} of {{ filteredProductsSignal().length }})
+        </button>
+      </div>
+    }
   } @else {
     <!-- Empty Search State & Product Request Order Form -->
     <div class="empty-results-container glass-panel animate-fade-in">

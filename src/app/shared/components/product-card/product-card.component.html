@@ -23,7 +23,7 @@
 
       <!-- Official Product Image (or category default fallback on error) -->
       <img [src]="currentImage" [alt]="product.name + ' - Photo ' + (currentImageIndex + 1)" loading="lazy"
-        class="product-img" [class.is-rendered]="imageLoaded[currentImageIndex]"
+        decoding="async" class="product-img" [class.is-rendered]="imageLoaded[currentImageIndex]"
         (load)="onImageLoaded(currentImageIndex)" (error)="onImageError(currentImageIndex, $event)" />
     </a>
 

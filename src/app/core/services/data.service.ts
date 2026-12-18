@@ -31,6 +31,7 @@ export class DataService {
   private _shopOwners = signal<ShopOwner[]>([]);
   private _isLoaded = signal<boolean>(false);
   private _isLoading = signal<boolean>(true);
+  private inFlightInit: Promise<void> | null = null;
 
   // Readonly public signals
   readonly products = this._products.asReadonly();
@@ -54,15 +55,83 @@ export class DataService {
   }
 
   /**
-   * Initializes data by loading bundled JSON and merging any localStorage modifications
+   * Synchronously hydrates signals from valid localStorage cache (Stale-While-Revalidate)
+   * so returning visitors get zero-wait rendering while Supabase refreshes in parallel.
    */
-  async initData(): Promise<void> {
+  private hydrateFromCache(): boolean {
+    let hasCachedCatalog = false;
     try {
-      // 1. Attempt to load live products from Supabase PostgreSQL first
-      let loadedFromSupabase = false;
+      const localProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+      if (localProducts) {
+        const parsed = JSON.parse(localProducts) as ProductItem[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          this._products.set(parsed.map(item => {
+            const images = resolveCloudinaryProductGallery(item.images, item.image);
+            return { ...item, image: images[0], images };
+          }));
+          hasCachedCatalog = true;
+        }
+      }
+
+      const localAccessories = localStorage.getItem(STORAGE_KEYS.ACCESSORIES);
+      if (localAccessories) {
+        const parsed = JSON.parse(localAccessories) as ProductItem[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          this._accessories.set(parsed.map(item => {
+            const images = resolveCloudinaryProductGallery(item.images, item.image);
+            return { ...item, image: images[0], images };
+          }));
+          hasCachedCatalog = true;
+        }
+      }
+
+      const localServices = localStorage.getItem(STORAGE_KEYS.SERVICES);
+      if (localServices) {
+        const parsed = JSON.parse(localServices) as ServiceBookingItem[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          this._services.set(parsed);
+        }
+      }
+
+      const localOwners = localStorage.getItem(STORAGE_KEYS.SHOP_OWNERS);
+      if (localOwners) {
+        const parsed = JSON.parse(localOwners) as ShopOwner[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          this._shopOwners.set(parsed);
+        }
+      }
+    } catch {
+      // Ignore malformed localStorage cache entries
+    }
+    return hasCachedCatalog;
+  }
+
+  /**
+   * Initializes data via stale-while-revalidate + parallel Supabase queries.
+   * Deduplicates concurrent init calls so startup runs in a single parallel wave.
+   */
+  initData(): Promise<void> {
+    if (this.inFlightInit) {
+      return this.inFlightInit;
+    }
+
+    const runInit = async (): Promise<void> => {
       try {
-        const supaProducts = await this.supabaseService.getProducts();
-        if (supaProducts && supaProducts.length > 0) {
+        const hasCachedCatalog = this.hydrateFromCache();
+        if (hasCachedCatalog) {
+          this._isLoaded.set(true);
+          this._isLoading.set(false);
+        }
+
+        const [productsRes, servicesRes, ownersRes] = await Promise.allSettled([
+          this.supabaseService?.getProducts?.() ?? Promise.resolve([]),
+          this.supabaseService?.getServices?.() ?? Promise.resolve([]),
+          this.supabaseService?.getShopOwners?.() ?? Promise.resolve([])
+        ]);
+
+        // 1. Apply Supabase Products (phones & accessories)
+        if (productsRes.status === 'fulfilled' && Array.isArray(productsRes.value) && productsRes.value.length > 0) {
+          const supaProducts = productsRes.value;
           const phones = supaProducts.filter(p => p.category === 'phone');
           const accessories = supaProducts.filter(p => p.category === 'accessory');
           this._products.set(phones);
@@ -71,102 +140,53 @@ export class DataService {
             this.persistProducts(phones);
             this.persistAccessories(accessories);
           } catch {}
-          loadedFromSupabase = true;
           this.logger.info('DataService', `Loaded ${supaProducts.length} live products directly from Supabase`);
         }
-      } catch {
-        this.logger.warn('DataService', 'Supabase tables not initialized or unreachable; falling back to local cache');
-      }
 
-      // If Supabase was empty or offline, fallback to cached local data
-      if (!loadedFromSupabase) {
-        const localProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-        if (localProducts) {
+        // 2. Apply Supabase Services or fallback JSON (non-blocking)
+        if (servicesRes.status === 'fulfilled' && Array.isArray(servicesRes.value) && servicesRes.value.length > 0) {
+          this._services.set(servicesRes.value);
           try {
-            const parsed = JSON.parse(localProducts) as ProductItem[];
-            this._products.set(parsed.map(item => {
-              const images = resolveCloudinaryProductGallery(item.images, item.image);
-              return { ...item, image: images[0], images };
-            }));
+            localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(servicesRes.value));
           } catch {}
-        }
-
-        const localAccessories = localStorage.getItem(STORAGE_KEYS.ACCESSORIES);
-        if (localAccessories) {
-          try {
-            const parsed = JSON.parse(localAccessories) as ProductItem[];
-            this._accessories.set(parsed.map(item => {
-              const images = resolveCloudinaryProductGallery(item.images, item.image);
-              return { ...item, image: images[0], images };
-            }));
-          } catch {}
-        }
-      }
-
-      // 3. Load Services (Supabase first -> localStorage -> public/data/services.json)
-      let servicesLoadedFromSupabase = false;
-      try {
-        const supaServices = await this.supabaseService?.getServices?.();
-        if (Array.isArray(supaServices) && supaServices.length > 0) {
-          this._services.set(supaServices);
-          try {
-            localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(supaServices));
-          } catch {}
-          servicesLoadedFromSupabase = true;
-        }
-      } catch {
-        // Fallback when services table is not yet initialized
-      }
-
-      if (!servicesLoadedFromSupabase) {
-        const localServices = localStorage.getItem(STORAGE_KEYS.SERVICES);
-        if (localServices) {
-          this._services.set(JSON.parse(localServices));
-        } else {
+        } else if (this._services().length === 0) {
           this.http.get<ServiceBookingItem[]>('data/services.json').subscribe({
-            next: (data) => this._services.set(data),
+            next: (data) => {
+              if (Array.isArray(data)) this._services.set(data);
+            },
             error: (err) => this.logger.error('DataService', 'Failed to load services.json', err)
           });
         }
-      }
 
-      // 4. Load Shop Owners (Supabase first -> localStorage -> public/data/shop-owners.json)
-      let ownersLoadedFromSupabase = false;
-      try {
-        const supaOwners = await this.supabaseService?.getShopOwners?.();
-        if (Array.isArray(supaOwners) && supaOwners.length > 0) {
-          this._shopOwners.set(supaOwners);
+        // 3. Apply Supabase Shop Owners or fallback JSON (non-blocking)
+        if (ownersRes.status === 'fulfilled' && Array.isArray(ownersRes.value) && ownersRes.value.length > 0) {
+          this._shopOwners.set(ownersRes.value);
           try {
-            this.persistOwners(supaOwners);
+            this.persistOwners(ownersRes.value);
           } catch {}
-          ownersLoadedFromSupabase = true;
-        }
-      } catch {
-        // Fallback when shop_owners table is not yet initialized
-      }
-
-      if (!ownersLoadedFromSupabase) {
-        const localOwners = localStorage.getItem(STORAGE_KEYS.SHOP_OWNERS);
-        if (localOwners) {
-          try {
-            this._shopOwners.set(JSON.parse(localOwners));
-          } catch {}
-        } else {
+        } else if (this._shopOwners().length === 0) {
           this.http.get<ShopOwner[]>('data/shop-owners.json').subscribe({
-            next: (data) => this._shopOwners.set(data),
+            next: (data) => {
+              if (Array.isArray(data)) this._shopOwners.set(data);
+            },
             error: (err) => this.logger.error('DataService', 'Failed to load shop-owners.json', err)
           });
         }
-      }
 
-      this._isLoaded.set(true);
-      this._isLoading.set(false);
-      this.logger.info('DataService', 'Catalogs initialized successfully');
-    } catch (e) {
-      this.logger.error('DataService', 'Error during initData', e);
-      this._isLoaded.set(true);
-      this._isLoading.set(false);
-    }
+        this._isLoaded.set(true);
+        this._isLoading.set(false);
+        this.logger.info('DataService', 'Catalogs initialized successfully');
+      } catch (e) {
+        this.logger.error('DataService', 'Error during initData', e);
+        this._isLoaded.set(true);
+        this._isLoading.set(false);
+      } finally {
+        this.inFlightInit = null;
+      }
+    };
+
+    this.inFlightInit = runInit();
+    return this.inFlightInit;
   }
 
   // --- Products & Accessories Modifiers ---

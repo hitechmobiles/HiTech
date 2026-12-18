@@ -1,34 +1,33 @@
 .dashboard-page {
   position: relative;
-  overflow: hidden;
+  overflow-x: clip;
 }
 
 /* Hero Section */
 .hero-section {
   position: relative;
   padding: 6.5rem 0 4.5rem;
-  overflow: hidden;
+  overflow-x: clip;
 }
 
 .hero-bg-glow {
   position: absolute;
-  width: 500px;
-  height: 500px;
+  width: 520px;
+  height: 520px;
   border-radius: 50%;
-  filter: blur(140px);
   pointer-events: none;
-  opacity: 0.15;
+  opacity: 0.16;
 
   &.glow-1 {
-    top: -100px;
-    left: -100px;
-    background: var(--primary-accent);
+    top: -120px;
+    left: -120px;
+    background: radial-gradient(circle, var(--primary-accent) 0%, transparent 70%);
   }
 
   &.glow-2 {
-    top: 50px;
-    right: -100px;
-    background: var(--accent-purple);
+    top: 40px;
+    right: -120px;
+    background: radial-gradient(circle, var(--accent-purple) 0%, transparent 70%);
   }
 }
 
@@ -160,16 +159,16 @@
 /* Category Cards Grid */
 .category-cards-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.5rem;
 
   @media (max-width: 1024px) {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem;
   }
 
   @media (max-width: 680px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
   }
 }
@@ -296,36 +295,40 @@
 
 .products-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.5rem;
 
   @media (max-width: 1200px) {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.25rem;
   }
 
   @media (max-width: 850px) {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
   }
 
   @media (max-width: 540px) {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.65rem;
+  }
+
+  @media (max-width: 359px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .services-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.5rem;
 
   @media (max-width: 1200px) {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   @media (max-width: 640px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -347,7 +350,7 @@
 /* Wholesale Banner */
 .wholesale-banner {
   display: grid;
-  grid-template-columns: 1.5fr 1fr;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 2rem;
   padding: 3rem;
   align-items: center;
@@ -355,7 +358,7 @@
   background: linear-gradient(135deg, var(--bg-surface) 0%, rgba(124, 58, 237, 0.05) 100%);
 
   @media (max-width: 1024px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 2.25rem 1.75rem;
     gap: 1.75rem;
   }

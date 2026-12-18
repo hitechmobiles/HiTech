@@ -47,7 +47,7 @@ export class CartComponent {
   }
 
   getProductThumb(product: { image?: string; images?: string[] }): string {
-    return resolveCloudinaryProductThumbnail(product?.image, product?.images);
+    return resolveCloudinaryProductThumbnail(product?.image, product?.images, { width: 320 });
   }
 
   onImgError(event: Event): void {

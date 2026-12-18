@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -19,9 +19,10 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './product-card.component.html',
-  styleUrls: ['./product-card.component.scss']
+  styleUrls: ['./product-card.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProductCardComponent {
+export class ProductCardComponent implements OnChanges {
   @Input({ required: true }) product!: ProductItem;
 
   cartService = inject(CartService);
@@ -33,6 +34,20 @@ export class ProductCardComponent {
   currentImageIndex: number = 0;
   imageLoaded: { [idx: number]: boolean } = {};
   imageFailed: { [idx: number]: boolean } = {};
+  private cachedImages: string[] = [];
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['product']) {
+      this.cachedImages = resolveCloudinaryProductGallery(
+        this.product?.images,
+        this.product?.image,
+        { width: 480 }
+      ).slice(0, 3);
+      this.currentImageIndex = 0;
+      this.imageLoaded = {};
+      this.imageFailed = {};
+    }
+  }
 
   showNotifyModal: boolean = false;
   isSubmittingNotify: boolean = false;
@@ -89,7 +104,10 @@ export class ProductCardComponent {
   }
 
   get productImages(): string[] {
-    return resolveCloudinaryProductGallery(this.product?.images, this.product?.image).slice(0, 3);
+    if (this.cachedImages.length > 0) {
+      return this.cachedImages;
+    }
+    return resolveCloudinaryProductGallery(this.product?.images, this.product?.image, { width: 480 }).slice(0, 3);
   }
 
   get currentImage(): string {

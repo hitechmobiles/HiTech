@@ -18,9 +18,12 @@ describe('cloudinary.util', () => {
     expect(isCloudinaryUrl('')).toBeFalse();
   });
 
-  it('optimizes un-transformed Cloudinary URLs with f_auto,q_auto', () => {
+  it('optimizes un-transformed Cloudinary URLs with f_auto,q_auto and injects responsive width when requested', () => {
     const optimized = formatCloudinaryImageUrl(sampleCloudinaryUrl);
     expect(optimized).toContain('/image/upload/f_auto,q_auto/v1797424303/products/iphone-16-pro-max-hero.jpg');
+    expect(formatCloudinaryImageUrl(optimized, { width: 480 })).toContain(
+      '/image/upload/f_auto,q_auto,w_480,c_limit/v1797424303/products/iphone-16-pro-max-hero.jpg'
+    );
     expect(formatCloudinaryImageUrl('https://images.unsplash.com/photo-123')).toBe('');
   });
 

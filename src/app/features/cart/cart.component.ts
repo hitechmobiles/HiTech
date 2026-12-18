@@ -7,6 +7,7 @@ import { OrderService } from '../../core/services/order.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { CustomerDetails } from '../../core/models/order.model';
+import { OFFLINE_SVG_DATA_URI, resolveCloudinaryProductThumbnail } from '../../core/utils/cloudinary.util';
 
 @Component({
   selector: 'app-cart',
@@ -42,6 +43,17 @@ export class CartComponent {
       this.useShopAddress(false);
     } else {
       this.cartService.setBulkMode(false);
+    }
+  }
+
+  getProductThumb(product: { image?: string; images?: string[] }): string {
+    return resolveCloudinaryProductThumbnail(product?.image, product?.images);
+  }
+
+  onImgError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img && img.src !== OFFLINE_SVG_DATA_URI) {
+      img.src = OFFLINE_SVG_DATA_URI;
     }
   }
 

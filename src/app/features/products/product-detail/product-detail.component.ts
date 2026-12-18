@@ -11,7 +11,11 @@ import { SeoService } from '../../../core/services/seo.service';
 import { EmailService } from '../../../core/services/email.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ProductItem } from '../../../core/models/product.model';
-import { resolveCloudinaryProductGallery } from '../../../core/utils/cloudinary.util';
+import {
+  OFFLINE_SVG_DATA_URI,
+  getDefaultCloudinaryProductImageUrl,
+  resolveCloudinaryProductGallery
+} from '../../../core/utils/cloudinary.util';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { NotFoundComponent } from '../../not-found/not-found.component';
 
@@ -91,9 +95,7 @@ export class ProductDetailComponent implements OnInit {
   }
 
   get defaultFallbackImage(): string {
-    const isAccessory = this.product?.category === 'accessory' ||
-      (this.product?.id ? this.product.id.startsWith('acc-') : false);
-    return isAccessory ? 'images/default-accessory.svg' : 'images/default-phone.svg';
+    return getDefaultCloudinaryProductImageUrl();
   }
 
   get productImages(): string[] {
@@ -102,7 +104,7 @@ export class ProductDetailComponent implements OnInit {
 
   get currentImage(): string {
     if (this.imageFailed[this.selectedImageIndex]) {
-      return this.defaultFallbackImage;
+      return OFFLINE_SVG_DATA_URI;
     }
     const list = this.productImages;
     return list[this.selectedImageIndex] || list[0] || this.defaultFallbackImage;
@@ -250,10 +252,18 @@ export class ProductDetailComponent implements OnInit {
   }
 
   onImageError(idx: number, event?: Event): void {
+    const imgEl = event?.target as HTMLImageElement | undefined;
+    if (imgEl && !imgEl.dataset['fallbackApplied']) {
+      imgEl.dataset['fallbackApplied'] = '1';
+      if (imgEl.src !== this.defaultFallbackImage) {
+        imgEl.src = this.defaultFallbackImage;
+        return;
+      }
+    }
     this.imageFailed[idx] = true;
     this.imageLoaded[idx] = true;
-    if (event?.target) {
-      (event.target as HTMLImageElement).src = this.defaultFallbackImage;
+    if (imgEl && imgEl.src !== OFFLINE_SVG_DATA_URI) {
+      imgEl.src = OFFLINE_SVG_DATA_URI;
     }
   }
 

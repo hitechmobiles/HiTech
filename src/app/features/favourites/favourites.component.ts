@@ -6,6 +6,7 @@ import { DataService } from '../../core/services/data.service';
 import { CartService } from '../../core/services/cart.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ProductItem } from '../../core/models/product.model';
+import { OFFLINE_SVG_DATA_URI, resolveCloudinaryProductThumbnail } from '../../core/utils/cloudinary.util';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 
 @Component({
@@ -24,6 +25,17 @@ export class FavouritesComponent {
   get favouriteProducts(): ProductItem[] {
     const ids = this.favService.favouriteIds();
     return this.dataService.allProducts().filter(p => ids.includes(p.id));
+  }
+
+  getProductThumb(item: ProductItem): string {
+    return resolveCloudinaryProductThumbnail(item.image, item.images);
+  }
+
+  onImgError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img && img.src !== OFFLINE_SVG_DATA_URI) {
+      img.src = OFFLINE_SVG_DATA_URI;
+    }
   }
 
   moveToCart(product: ProductItem): void {

@@ -8,7 +8,11 @@ import { FavouritesService } from '../../../core/services/favourites.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { EmailService } from '../../../core/services/email.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { resolveCloudinaryProductGallery } from '../../../core/utils/cloudinary.util';
+import {
+  OFFLINE_SVG_DATA_URI,
+  getDefaultCloudinaryProductImageUrl,
+  resolveCloudinaryProductGallery
+} from '../../../core/utils/cloudinary.util';
 
 @Component({
   selector: 'app-product-card',
@@ -81,9 +85,7 @@ export class ProductCardComponent {
   }
 
   get defaultFallbackImage(): string {
-    return this.product.category === 'accessory'
-      ? 'images/default-accessory.svg'
-      : 'images/default-phone.svg';
+    return getDefaultCloudinaryProductImageUrl();
   }
 
   get productImages(): string[] {
@@ -92,7 +94,7 @@ export class ProductCardComponent {
 
   get currentImage(): string {
     if (this.imageFailed[this.currentImageIndex]) {
-      return this.defaultFallbackImage;
+      return OFFLINE_SVG_DATA_URI;
     }
     const list = this.productImages;
     return list[this.currentImageIndex] || this.defaultFallbackImage;
@@ -104,10 +106,18 @@ export class ProductCardComponent {
   }
 
   onImageError(idx: number, event?: Event): void {
+    const imgEl = event?.target as HTMLImageElement | undefined;
+    if (imgEl && !imgEl.dataset['fallbackApplied']) {
+      imgEl.dataset['fallbackApplied'] = '1';
+      if (imgEl.src !== this.defaultFallbackImage) {
+        imgEl.src = this.defaultFallbackImage;
+        return;
+      }
+    }
     this.imageFailed[idx] = true;
-    this.imageLoaded[idx] = true; // Show fallback SVG without blank flicker
-    if (event?.target) {
-      (event.target as HTMLImageElement).src = this.defaultFallbackImage;
+    this.imageLoaded[idx] = true;
+    if (imgEl && imgEl.src !== OFFLINE_SVG_DATA_URI) {
+      imgEl.src = OFFLINE_SVG_DATA_URI;
     }
   }
 

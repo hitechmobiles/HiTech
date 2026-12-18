@@ -462,7 +462,7 @@ export class DataService {
       ownerName: form.ownerName,
       phone: form.phone,
       location: form.location,
-      shopPhoto: form.shopPhoto || 'https://images.unsplash.com/photo-1556742049-0a67c5574f73?auto=format&fit=crop&w=800&q=80',
+      shopPhoto: form.shopPhoto || 'https://res.cloudinary.com/vvhl0lp8/image/upload/f_auto,q_auto/v1797590134/shops/shop-1.jpg',
       gstNumber: form.gstNumber || '',
       status: 'pending',
       registeredDate: new Date().toISOString().split('T')[0],

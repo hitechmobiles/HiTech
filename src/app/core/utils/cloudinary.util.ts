@@ -4,6 +4,20 @@ const DEFAULT_CLOUD_NAME = 'vvhl0lp8';
 const DEFAULT_PRODUCT_IMAGE_PUBLIC_ID = 'main-sample.png';
 
 /**
+ * Tiny offline safety-net placeholder used strictly if browser network/CDN fails in <img> onerror.
+ */
+export const OFFLINE_SVG_DATA_URI =
+  'data:image/svg+xml;charset=UTF-8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">' +
+      '<rect width="400" height="400" rx="28" fill="#0f172a"/>' +
+      '<rect x="135" y="70" width="130" height="260" rx="22" stroke="#38bdf8" stroke-width="6" fill="#1e293b"/>' +
+      '<circle cx="200" cy="304" r="7" fill="#38bdf8"/>' +
+      '<text x="200" y="205" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="18" font-weight="bold">HiTech</text>' +
+    '</svg>'
+  );
+
+/**
  * Returns the active Cloudinary cloud name, falling back safely to the project default.
  */
 export function getCloudinaryCloudName(): string {

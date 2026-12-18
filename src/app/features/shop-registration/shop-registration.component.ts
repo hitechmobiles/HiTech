@@ -41,10 +41,10 @@ export class ShopRegistrationComponent {
   photoPreview: string | null = null;
 
   readonly sampleShopPhotos = [
-    'https://images.unsplash.com/photo-1556742049-0a67c5574f73?auto=format&fit=crop&w=800&q=80',
-    'https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?auto=format&fit=crop&w=800&q=80',
-    'https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=800&q=80',
-    'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80'
+    'https://res.cloudinary.com/vvhl0lp8/image/upload/f_auto,q_auto/v1797590134/shops/shop-1.jpg',
+    'https://res.cloudinary.com/vvhl0lp8/image/upload/f_auto,q_auto/v1797590134/shops/shop-2.jpg',
+    'https://res.cloudinary.com/vvhl0lp8/image/upload/f_auto,q_auto/v1797590134/shops/shop-3.jpg',
+    'https://res.cloudinary.com/vvhl0lp8/image/upload/f_auto,q_auto/v1797590135/shops/shop-4.jpg'
   ];
 
   selectSamplePhoto(url: string): void {
